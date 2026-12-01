@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Attendance Tracker — Admin</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Admin Passcode Gate (Optional quick lock screen) -->
+  <div id="auth-gate" class="auth-gate hidden">
+    <div class="auth-card">
+      <div class="auth-icon">🔒</div>
+      <h2>Admin Access</h2>
+      <p>Enter your admin passcode to manage events and attendance.</p>
+      <form id="auth-form">
+        <input type="password" id="passcode-input" placeholder="Enter admin passcode" required />
+        <button type="submit" class="btn btn-primary full-width">Unlock Dashboard</button>
+      </form>
+      <p id="auth-error" class="error-text hidden">Incorrect passcode. Please try again.</p>
+      <small class="hint-text">Default passcode in <code>firebase-config.js</code>: <strong>admin123</strong></small>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="app-container" class="app-container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>📋 Event Attendance</h1>
+        <span id="connection-badge" class="badge badge-warning">Connecting...</span>
+      </div>
+      <div class="topbar-right">
+        <button id="export-csv-btn" class="btn btn-secondary" title="Export current event attendance to CSV">
+          ⬇ Export CSV
+        </button>
+        <button id="lock-btn" class="btn btn-ghost" title="Lock Admin Panel">
+          🔒 Lock
+        </button>
+      </div>
+    </header>
+
+    <!-- Event Management Bar -->
+    <section class="event-bar card">
+      <div class="event-selector-group">
+        <label for="event-select">Select Event:</label>
+        <div class="event-controls">
+          <select id="event-select">
+            <option value="">Loading events...</option>
+          </select>
+          <button id="rename-event-btn" class="btn btn-secondary" title="Rename current event">✏️ Rename</button>
+          <button id="delete-event-btn" class="btn btn-danger-outline" title="Delete current event">🗑️ Delete</button>
+        </div>
+      </div>
+
+      <form id="create-event-form" class="create-event-form">
+        <input type="text" id="new-event-name" placeholder="New event name (e.g., Freshmen Orientation)" required />
+        <button type="submit" class="btn btn-primary">+ Create Event</button>
+      </form>
+    </section>
+
+    <!-- Main Content Grid -->
+    <main class="main-grid">
+      <!-- Left Column: Add Student Form -->
+      <aside class="sidebar">
+        <div class="card">
+          <h2>➕ Add Student</h2>
+          <p class="subtitle">Register a student into the selected event.</p>
+          <form id="add-student-form" class="student-form">
+            <div class="form-group">
+              <label for="student-name">Full Name <span class="required">*</span></label>
+              <input type="text" id="student-name" placeholder="e.g., Somchai Jaidee" required />
+            </div>
+
+            <div class="form-group">
+              <label for="student-dob">Date of Birth <span class="required">*</span></label>
+              <input type="date" id="student-dob" required />
+            </div>
+
+            <div class="form-group">
+              <label for="student-phone">Phone Number <span class="required">*</span></label>
+              <input type="tel" id="student-phone" placeholder="e.g., 081-234-5678" required />
+            </div>
+
+            <div class="form-group">
+              <label for="student-email">Email <span class="required">*</span></label>
+              <input type="email" id="student-email" placeholder="e.g., student@university.edu" required />
+            </div>
+
+            <div class="form-group">
+              <label for="student-line">LINE ID <span class="optional">(Optional)</span></label>
+              <input type="text" id="student-line" placeholder="e.g., @somchai_line" />
+            </div>
+
+            <div class="form-group">
+              <label for="initial-status">Initial Attendance Status</label>
+              <select id="initial-status">
+                <option value="not_here" selected>Not Here</option>
+                <option value="here">Here</option>
+              </select>
+            </div>
+
+            <button type="submit" id="add-student-btn" class="btn btn-primary full-width">
+              Add Student to Event
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Right Column: Attendance Roster -->
+      <section class="roster-section">
+        <!-- Stats Cards -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="stat-label">Total Students</span>
+            <span id="stat-total" class="stat-value">0</span>
+          </div>
+          <div class="stat-card stat-here">
+            <span class="stat-label">Here</span>
+            <span id="stat-here" class="stat-value">0</span>
+          </div>
+          <div class="stat-card stat-not-here">
+            <span class="stat-label">Not Here</span>
+            <span id="stat-not-here" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="card roster-card">
+          <div class="roster-header">
+            <div>
+              <h2 id="current-event-title">No Event Selected</h2>
+              <p id="current-event-subtitle" class="subtitle">Create or select an event to start checking attendance.</p>
+            </div>
+            <div class="filter-controls">
+              <input type="search" id="search-input" placeholder="Search name, phone, email, LINE..." />
+              <select id="status-filter">
+                <option value="all">All Status</option>
+                <option value="here">Here Only</option>
+                <option value="not_here">Not Here Only</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Student List / Table -->
+          <div id="empty-state" class="empty-state">
+            <p>No students in this event yet. Add a student using the form on the left.</p>
+          </div>
+
+          <div class="table-wrapper" id="table-wrapper">
+            <table class="student-table">
+              <thead>
+                <tr>
+                  <th>Student Info</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Quick Check-In</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="student-list-body">
+                <!-- Rows populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Student Details / Edit Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Edit Student Info</h3>
+        <button id="close-modal-btn" class="btn-icon">&times;</button>
+      </div>
+      <form id="edit-student-form" class="student-form">
+        <input type="hidden" id="edit-student-id" />
+        <div class="form-group">
+          <label for="edit-name">Full Name *</label>
+          <input type="text" id="edit-name" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-dob">Date of Birth *</label>
+          <input type="date" id="edit-dob" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-phone">Phone Number *</label>
+          <input type="tel" id="edit-phone" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-email">Email *</label>
+          <input type="email" id="edit-email" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-line">LINE ID (Optional)</label>
+          <input type="text" id="edit-line" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-edit-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Firebase Config & App Scripts -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
