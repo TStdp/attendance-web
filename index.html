@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Event Attendance Tracker — Admin</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Admin Passcode Gate (Optional quick lock screen) -->
+  <!-- Admin Passcode Gate -->
   <div id="auth-gate" class="auth-gate hidden">
     <div class="auth-card">
       <div class="auth-icon">🔒</div>
@@ -43,7 +43,7 @@
     <!-- Event Management Bar -->
     <section class="event-bar card">
       <div class="event-selector-group">
-        <label for="event-select">Select Event:</label>
+        <label for="event-select">Select Event</label>
         <div class="event-controls">
           <select id="event-select">
             <option value="">Loading events...</option>
@@ -54,8 +54,11 @@
       </div>
 
       <form id="create-event-form" class="create-event-form">
-        <input type="text" id="new-event-name" placeholder="New event name (e.g., Freshmen Orientation)" required />
-        <button type="submit" class="btn btn-primary">+ Create Event</button>
+        <label for="new-event-name">Create New Event</label>
+        <div class="create-controls">
+          <input type="text" id="new-event-name" placeholder="Event name (e.g., Freshmen Orientation)" required />
+          <button type="submit" class="btn btn-primary">+ Create Event</button>
+        </div>
       </form>
     </section>
 
@@ -128,7 +131,7 @@
         <!-- Search & Filter Controls -->
         <div class="card roster-card">
           <div class="roster-header">
-            <div>
+            <div class="roster-title-wrap">
               <h2 id="current-event-title">No Event Selected</h2>
               <p id="current-event-subtitle" class="subtitle">Create or select an event to start checking attendance.</p>
             </div>
@@ -142,11 +145,12 @@
             </div>
           </div>
 
-          <!-- Student List / Table -->
+          <!-- Empty State -->
           <div id="empty-state" class="empty-state">
-            <p>No students in this event yet. Add a student using the form on the left.</p>
+            <p>No students in this event yet. Add a student using the form.</p>
           </div>
 
+          <!-- Responsive Table / Mobile Card Roster -->
           <div class="table-wrapper" id="table-wrapper">
             <table class="student-table">
               <thead>
@@ -208,7 +212,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Firebase Config & App Scripts -->
+  <!-- App Script -->
   <script type="module" src="app.js"></script>
 </body>
 </html>

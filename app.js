@@ -154,7 +154,6 @@ function listenToEvents() {
         return;
       }
 
-      // Keep previously selected event if it still exists, otherwise pick newest
       const stillExists = events.some((ev) => ev.id === selectedEventId);
       if (!stillExists) {
         selectedEventId = events[0].id;
@@ -179,7 +178,7 @@ function renderEventDropdown() {
   if (events.length === 0) {
     const opt = document.createElement("option");
     opt.value = "";
-    opt.textContent = "No events yet — create one →";
+    opt.textContent = "No events yet — create one";
     eventSelect.appendChild(opt);
     renameEventBtn.disabled = true;
     deleteEventBtn.disabled = true;
@@ -204,7 +203,7 @@ function updateHeaderUI() {
     currentEventSubtitle.textContent = "Create a new event above to begin.";
   } else {
     currentEventTitle.textContent = currentEvent.name;
-    currentEventSubtitle.textContent = "Click 'Here' or 'Not Here' to update attendance in real time.";
+    currentEventSubtitle.textContent = "Tap 'Here' or 'Not Here' to update attendance in real time.";
   }
 }
 
@@ -268,12 +267,10 @@ deleteEventBtn.addEventListener("click", async () => {
   if (!confirmed) return;
 
   try {
-    // Delete all student docs inside subcollection first
     const studentsSnap = await getDocs(collection(db, "events", selectedEventId, "students"));
     const deletePromises = studentsSnap.docs.map((s) => deleteDoc(s.ref));
     await Promise.all(deletePromises);
 
-    // Delete event doc
     await deleteDoc(doc(db, "events", selectedEventId));
     showToast("Event deleted.");
   } catch (err) {
@@ -401,7 +398,6 @@ editStudentForm.addEventListener("submit", async (e) => {
 // 5. RENDER TABLE, STATS, SEARCH & CSV EXPORT
 // =========================================================================
 function renderStudents() {
-  // Update Stats
   const totalCount = students.length;
   const hereCount = students.filter((s) => s.status === "here").length;
   const notHereCount = totalCount - hereCount;
@@ -410,7 +406,6 @@ function renderStudents() {
   statHere.textContent = hereCount;
   statNotHere.textContent = notHereCount;
 
-  // Apply Search & Filter
   const term = searchInput.value.trim().toLowerCase();
   const filterVal = statusFilter.value;
 
@@ -430,7 +425,7 @@ function renderStudents() {
     tableWrapper.classList.add("hidden");
     emptyState.querySelector("p").textContent =
       students.length === 0
-        ? "No students in this event yet. Add a student using the form on the left."
+        ? "No students in this event yet. Add a student using the form."
         : "No students match your search/filter.";
     return;
   }
@@ -504,7 +499,7 @@ function renderStudents() {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn btn-danger-outline btn-sm";
-    delBtn.textContent = "✕";
+    delBtn.textContent = "Remove";
     delBtn.title = "Remove student";
     delBtn.addEventListener("click", () => deleteStudent(student.id, student.name));
 
@@ -525,7 +520,7 @@ function renderStudents() {
 searchInput.addEventListener("input", renderStudents);
 statusFilter.addEventListener("change", renderStudents);
 
-// Export CSV
+// Export CSV — Uses Blob + CRLF line breaks so header row and each student row sit on separate lines
 exportCsvBtn.addEventListener("click", () => {
   if (!selectedEventId || students.length === 0) {
     return showToast("No student data to export.");
@@ -533,24 +528,32 @@ exportCsvBtn.addEventListener("click", () => {
   const currentEvent = events.find((ev) => ev.id === selectedEventId);
   const eventName = (currentEvent?.name || "event").replace(/[^a-z0-9]/gi, "_").toLowerCase();
 
+  const escapeCsvCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+
   const headers = ["Name", "Date of Birth", "Phone Number", "Email", "LINE ID", "Attendance Status"];
   const rows = students.map((s) => [
-    `"${(s.name || "").replace(/"/g, '""')}"`,
-    `"${(s.dob || "").replace(/"/g, '""')}"`,
-    `"${(s.phone || "").replace(/"/g, '""')}"`,
-    `"${(s.email || "").replace(/"/g, '""')}"`,
-    `"${(s.lineId || "").replace(/"/g, '""')}"`,
-    s.status === "here" ? "Here" : "Not Here"
+    escapeCsvCell(s.name),
+    escapeCsvCell(s.dob),
+    escapeCsvCell(s.phone),
+    escapeCsvCell(s.email),
+    escapeCsvCell(s.lineId),
+    escapeCsvCell(s.status === "here" ? "Here" : "Not Here")
   ]);
 
-  const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\\n");
-  const encodedUri = encodeURI(csvContent);
+  const csvLines = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.join(","))];
+  // Prepend UTF-8 BOM (﻿) so Excel opens Thai/international characters cleanly
+  const csvString = "\uFEFF" + csvLines.join("\r\n");
+
+  const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `${eventName}_attendance.csv`);
+  link.href = url;
+  link.download = `${eventName}_attendance.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
   showToast("CSV downloaded!");
 });
 

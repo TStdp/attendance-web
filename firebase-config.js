@@ -5,12 +5,12 @@
 // =========================================================================
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyALP5r9OkUDaaYrYBdM35uHWWN72SG238k",
-  authDomain: "tdpk-attendance.firebaseapp.com",
-  projectId: "tdpk-attendance",
-  storageBucket: "tdpk-attendance.firebasestorage.app",
-  messagingSenderId: "234777534278",
-  appId: "1:234777534278:web:ded79b431e211b2c658f47"
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID"
 };
 
 // Simple Admin Passcode Gate for beginning stage
